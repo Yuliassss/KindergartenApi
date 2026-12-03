@@ -1,0 +1,43 @@
+@baseUrl = http://localhost:5117
+@readerToken = kindergarten-reader-demo
+@adminToken = kindergarten-admin-demo
+
+### 200 — список групп
+GET {{baseUrl}}/api/groups
+Accept: application/json
+
+### 401 — отчёт без токена
+GET {{baseUrl}}/api/reports/occupancy
+
+### 403 — читатель пытается создать группу
+POST {{baseUrl}}/api/groups
+Authorization: Bearer {{readerToken}}
+Content-Type: application/json
+
+{
+  "name": "Ласточки",
+  "minAge": 3,
+  "maxAge": 7,
+  "capacity": 1
+}
+
+### 201 — администратор создаёт группу
+POST {{baseUrl}}/api/groups
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Ласточки",
+  "minAge": 3,
+  "maxAge": 7,
+  "capacity": 1
+}
+
+### 200 — заполняемость групп
+GET {{baseUrl}}/api/reports/occupancy
+Authorization: Bearer {{readerToken}}
+Accept: application/json
+
+### 200 — состав исходной группы «Солнышко»
+GET {{baseUrl}}/api/reports/groups/1/roster
+Authorization: Bearer {{readerToken}}
