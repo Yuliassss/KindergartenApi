@@ -1,0 +1,73 @@
+<a class="back-link" [routerLink]="back"><app-icon name="back"/> Назад</a>
+<div class="page-heading"><div><h1>{{ title }}</h1></div></div>
+@if (loading()) {
+  <p class="panel state" role="status">Загружаем данные…</p>
+} @else if (loadError()) {
+  <p class="panel state" role="alert">{{ loadError() }}</p>
+} @else {
+  <section class="panel form-panel editor-panel" aria-label="Форма записи">
+    @if (isChildren && !groups().length) {
+      <p class="notice">Чтобы зачислить ребёнка, сначала <a class="text-link" routerLink="/groups/new">добавьте группу</a>.</p>
+    }
+    @if (isChildren) {
+      <form id="record-form" [formGroup]="childForm" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="child-name">Имя ребёнка</label>
+          <input id="child-name" formControlName="name" maxlength="100" required [attr.aria-invalid]="invalid(childForm.controls.name)" aria-describedby="child-name-error">
+          <span id="child-name-error" class="field-error">{{ nameError(childForm.controls.name) }}</span>
+        </div>
+        <div class="field">
+          <label for="birth-date">Дата рождения</label>
+          <input id="birth-date" type="date" formControlName="birthDate" [max]="today" required [attr.aria-invalid]="invalid(childForm.controls.birthDate)" aria-describedby="birth-date-error">
+          <span id="birth-date-error" class="field-error">@if (invalid(childForm.controls.birthDate)) { {{ childForm.controls.birthDate.hasError('futureDate') ? 'Дата рождения не может быть в будущем.' : 'Укажите дату рождения.' }} }</span>
+        </div>
+        <div class="field">
+          <label for="group-id">Группа</label>
+          <select id="group-id" formControlName="groupId" required [attr.aria-invalid]="invalid(childForm.controls.groupId) || childForm.hasError('placementAge')" aria-describedby="group-id-error">
+            <option [ngValue]="null">Выберите группу</option>
+            @for (group of groups(); track group.id) { <option [ngValue]="group.id">{{ group.name }} · {{ group.minAge }}–{{ group.maxAge }} лет</option> }
+          </select>
+          <span id="group-id-error" class="field-error">
+            @if (invalid(childForm.controls.groupId)) { Выберите группу. }
+            @else if (childForm.hasError('placementAge')) { Возраст ребёнка не подходит для выбранной группы. }
+          </span>
+        </div>
+      </form>
+    } @else {
+      <form id="record-form" [formGroup]="groupForm" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="group-name">Название группы</label>
+          <input id="group-name" formControlName="name" maxlength="100" required [attr.aria-invalid]="invalid(groupForm.controls.name)" aria-describedby="group-name-error">
+          <span id="group-name-error" class="field-error">{{ nameError(groupForm.controls.name) }}</span>
+        </div>
+        <div class="field-pair">
+          <div class="field">
+            <label for="min-age">Минимальный возраст</label>
+            <input id="min-age" type="number" step="1" min="3" max="7" formControlName="minAge" required [attr.aria-invalid]="invalid(groupForm.controls.minAge) || groupForm.hasError('ageOrder')" aria-describedby="min-age-error age-order-error">
+            <span id="min-age-error" class="field-error">@if (invalid(groupForm.controls.minAge)) { Укажите целое число от 3 до 7. }</span>
+          </div>
+          <div class="field">
+            <label for="max-age">Максимальный возраст</label>
+            <input id="max-age" type="number" step="1" min="3" max="7" formControlName="maxAge" required [attr.aria-invalid]="invalid(groupForm.controls.maxAge) || groupForm.hasError('ageOrder')" aria-describedby="max-age-error age-order-error">
+            <span id="max-age-error" class="field-error">@if (invalid(groupForm.controls.maxAge)) { Укажите целое число от 3 до 7. }</span>
+          </div>
+        </div>
+        <p id="age-order-error" class="field-error">@if (groupForm.hasError('ageOrder')) { Минимальный возраст не может быть больше максимального. }</p>
+        <div class="field">
+          <label for="capacity">Вместимость</label>
+          <input id="capacity" type="number" step="1" min="1" max="100" formControlName="capacity" required [attr.aria-invalid]="invalid(groupForm.controls.capacity)" aria-describedby="capacity-error">
+          <span id="capacity-error" class="field-error">@if (invalid(groupForm.controls.capacity)) { Укажите целое число от 1 до 100. }</span>
+        </div>
+      </form>
+    }
+    @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+    <div class="actions">
+      @if (auth.session()?.role === 'Admin') {
+        <button form="record-form" class="button primary" type="submit" [disabled]="saving() || (isChildren && !groups().length)">{{ saving() ? 'Сохраняем…' : 'Сохранить' }}</button>
+      } @else {
+        <a class="button primary" routerLink="/login">Войти снова</a>
+      }
+      <a class="button" [routerLink]="back">Отмена</a>
+    </div>
+  </section>
+}

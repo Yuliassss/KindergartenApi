@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/reports/groups/{{groupId}}/roster"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{readerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Данные отчёта", () => { const data = pm.response.json(); pm.expect(data.children.length === 1 && data.children[0].age === 4).to.be.true; });
+    language: text/javascript
+order: 15000

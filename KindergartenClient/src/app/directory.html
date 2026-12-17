@@ -1,0 +1,106 @@
+<div class="page-heading">
+  <div>
+    <h1>{{ title }}</h1>
+    <p>{{ isChildren ? 'Список детей, зачисленных в группы детского сада.' : 'Возрастные диапазоны, состав и свободные места в группах.' }}</p>
+  </div>
+  @if (auth.session()?.role === 'Admin') {
+    <a class="button primary" [routerLink]="['/', kind, 'new']"><app-icon name="plus"/> {{ addLabel }}</a>
+  }
+</div>
+
+@if (loading()) {
+  <p class="panel state" role="status">Загружаем данные…</p>
+} @else if (error()) {
+  <div class="panel state" role="alert"><p>{{ error() }}</p><button class="button" (click)="load()">Повторить</button></div>
+} @else {
+  <div class="summary" aria-label="Сводка по детскому саду">
+    @for (item of summary(); track item.label) {
+      <div class="panel metric">
+        <span class="icon-tile" [class]="item.color"><app-icon [name]="item.icon"/></span>
+        <div><div class="metric-number">{{ item.value }}</div><div class="muted">{{ item.label }}</div></div>
+      </div>
+    }
+  </div>
+
+  <section class="panel directory" [attr.aria-label]="title">
+    <div class="toolbar">
+      <label class="control-with-icon search-control">
+        <app-icon name="search"/>
+        <input #query type="search" [placeholder]="isChildren ? 'Поиск по имени' : 'Поиск по названию'" aria-label="Поиск" [value]="search()" (input)="search.set(query.value)">
+      </label>
+      <label class="control-with-icon select-control">
+        <app-icon name="filter"/>
+        <select #filterSelect [attr.aria-label]="isChildren ? 'Фильтр по группе' : 'Фильтр по свободным местам'" [value]="filter()" (change)="filter.set(filterSelect.value)">
+          @if (isChildren) {
+            <option value="">Все группы</option>
+            @for (group of data().groups; track group.id) { <option [value]="group.id">{{ group.name }}</option> }
+          } @else {
+            <option value="">Все группы</option>
+            <option value="available">Есть места</option>
+            <option value="full">Нет мест</option>
+          }
+        </select>
+        <app-icon class="select-chevron" name="dropdown"/>
+      </label>
+      <div class="segmented" aria-label="Вид списка" role="group">
+        <button type="button" [class.selected]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="view.set('table')"><app-icon name="table"/> Таблица</button>
+        <button type="button" [class.selected]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="view.set('cards')"><app-icon name="groups"/> Карточки</button>
+      </div>
+    </div>
+
+    @if (!rows().length) {
+      <div class="state">
+        @if (search().trim() || filter()) {
+          <p>По заданным условиям ничего не найдено.</p>
+          <button class="button" type="button" (click)="reset()">Сбросить фильтры</button>
+        } @else {
+          <p>{{ isChildren ? 'Список воспитанников пока пуст.' : 'Список групп пока пуст.' }}</p>
+        }
+      </div>
+    } @else if (view() === 'table') {
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            @for (column of columns; track column.key) {
+              <th scope="col" [attr.aria-sort]="sortState(column.key)"><button type="button" (click)="sortBy(column.key)">{{ column.label }} <app-icon [name]="sortIcon(column.key)"/></button></th>
+            }
+            <th scope="col"><span class="sr-only">Открыть запись</span></th>
+          </tr></thead>
+          <tbody>
+            @for (row of rows(); track row.id) {
+              <tr>
+                <th scope="row"><a class="name-link" [routerLink]="['/', kind, row.id]"><span class="avatar" [class.alt]="row.id % 2 === 0" aria-hidden="true">{{ initials(row.name) }}</span><span>{{ row.name }}</span></a></th>
+                @if ('maxAge' in row) {
+                  <td>{{ row.age }}–{{ row.maxAge }} лет</td><td>{{ row.enrolled }} из {{ row.capacity }}</td><td><span class="pill">{{ row.seats }}</span></td>
+                } @else {
+                  <td><span class="pill" [class.alt]="row.id % 2 === 0">{{ row.group }}</span></td><td>{{ row.age }}</td><td>{{ displayDate(row.birth) }}</td>
+                }
+                <td class="row-end"><a class="icon-link" [routerLink]="['/', kind, row.id]" [attr.aria-label]="'Открыть ' + row.name"><app-icon name="chevron"/></a></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="card-grid">
+        @for (row of rows(); track row.id) {
+          <a class="record-card" [routerLink]="['/', kind, row.id]">
+            <div class="card-name"><span class="avatar" [class.alt]="row.id % 2 === 0" aria-hidden="true">{{ initials(row.name) }}</span><strong>{{ row.name }}</strong><app-icon name="chevron"/></div>
+            <dl>
+              @if ('maxAge' in row) {
+                <div><dt>Возраст</dt><dd>{{ row.age }}–{{ row.maxAge }} лет</dd></div>
+                <div><dt>Зачислено</dt><dd>{{ row.enrolled }} из {{ row.capacity }}</dd></div>
+                <div><dt>Свободные места</dt><dd>{{ row.seats }}</dd></div>
+              } @else {
+                <div><dt>Группа</dt><dd>{{ row.group }}</dd></div>
+                <div><dt>Возраст</dt><dd>{{ row.age }}</dd></div>
+                <div><dt>Дата рождения</dt><dd>{{ displayDate(row.birth) }}</dd></div>
+              }
+            </dl>
+          </a>
+        }
+      </div>
+    }
+    <div class="directory-footer" aria-live="polite">Показано {{ rows().length }} из {{ data()[kind].length }}</div>
+  </section>
+}

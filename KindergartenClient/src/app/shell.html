@@ -1,0 +1,29 @@
+<header class="topbar">
+  <a routerLink="/children" class="brand">
+    <img src="logo.svg" alt="" width="40" height="40">
+    <span><strong>Росток</strong><small>Детский сад</small></span>
+  </a>
+  <div class="account">
+    @if (auth.session(); as session) {
+      <span class="role"><app-icon name="user"/> {{ session.role === 'Admin' ? 'Администратор' : 'Читатель' }}</span>
+      <button class="button" type="button" (click)="signOut()"><app-icon name="logout"/> Выйти</button>
+    } @else {
+      <a class="button" routerLink="/login"><app-icon name="login"/> Войти</a>
+    }
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <nav aria-label="Меню" class="navigation">
+      <a routerLink="/children" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="children"/> Воспитанники</a>
+      <a routerLink="/groups" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="groups"/> Группы</a>
+      <a routerLink="/reports" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="reports"/> Отчёты</a>
+    </nav>
+  </aside>
+
+  <div class="workspace">
+    <main class="content" id="main-content"><router-outlet/></main>
+    <footer class="footer"><span>Детский сад «Росток»</span><span>Учебный проект</span></footer>
+  </div>
+</div>

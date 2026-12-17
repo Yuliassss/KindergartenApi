@@ -1,6 +1,18 @@
 @baseUrl = http://localhost:5117
-@readerToken = kindergarten-reader-demo
-@adminToken = kindergarten-admin-demo
+@readerToken = PASTE_READER_TOKEN
+@adminToken = PASTE_ADMIN_TOKEN
+
+### 200 — вход читателя, скопируй token в readerToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username":"reader","password":"ReaderDemo2026!"}
+
+### 200 — вход администратора, скопируй token в adminToken
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username":"admin","password":"AdminDemo2026!"}
 
 ### 200 — список групп
 GET {{baseUrl}}/api/groups

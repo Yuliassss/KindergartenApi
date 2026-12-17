@@ -1,0 +1,51 @@
+<div class="page-heading"><div><h1>Отчёты</h1><p>Состав групп и распределение мест в детском саду.</p></div></div>
+@if (!auth.session()) {
+  <div class="panel state"><p role="status">Войдите, чтобы просматривать отчёты.</p><a class="button primary" routerLink="/login" [queryParams]="{ returnUrl: '/reports' }">Войти</a></div>
+} @else {
+  <nav class="report-tabs" aria-label="Виды отчётов">
+    @for (link of links; track link.path) { <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a> }
+  </nav>
+  <section class="panel directory" aria-label="Данные отчёта">
+    @if (tab === 'roster' && groups().length) {
+      <div class="toolbar"><div class="report-select"><label for="roster-group">Группа</label>
+        <select id="roster-group" #groupSelect (change)="selectGroup(+groupSelect.value)">
+          @for (group of groups(); track group.id) { <option [value]="group.id" [selected]="group.id === groupId()">{{ group.name }}</option> }
+        </select>
+      </div></div>
+    }
+    @if (loading()) {
+      <p class="state" role="status">Загружаем отчёт…</p>
+    } @else if (error()) {
+      <div class="state" role="alert"><p>{{ error() }}</p><button class="button" type="button" (click)="load()">Повторить</button></div>
+    } @else if (result()?.occupancy; as rows) {
+      @if (rows.length) {
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Группа</th><th scope="col">Вместимость</th><th scope="col">Занято</th><th scope="col">Свободно</th></tr></thead>
+          <tbody>@for (row of rows; track row.id) {
+            <tr><th scope="row"><a class="text-link" [routerLink]="['/groups', row.id]">{{ row.name }}</a></th><td>{{ row.capacity }}</td><td>{{ row.enrolled }}</td><td><span class="pill">{{ row.freePlaces }}</span></td></tr>
+          }</tbody>
+        </table></div>
+      } @else { <p class="state">Групп пока нет.</p> }
+    } @else if (result()?.children; as rows) {
+      @if (rows.length) {
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Имя</th><th scope="col">Возраст</th><th scope="col">Группа</th></tr></thead>
+          <tbody>@for (row of rows; track row.id) {
+            <tr><th scope="row"><a class="text-link" [routerLink]="['/children', row.id]">{{ row.name }}</a></th><td>{{ row.age }}</td><td>{{ row.groupName }}</td></tr>
+          }</tbody>
+        </table></div>
+      } @else { <p class="state">Воспитанников пока нет.</p> }
+    } @else if (result()?.roster; as roster) {
+      @if (roster.children.length) {
+        <div class="table-scroll"><table>
+          <thead><tr><th scope="col">Имя</th><th scope="col">Возраст</th></tr></thead>
+          <tbody>@for (child of roster.children; track child.id) {
+            <tr><th scope="row"><a class="text-link" [routerLink]="['/children', child.id]">{{ child.name }}</a></th><td>{{ child.age }}</td></tr>
+          }</tbody>
+        </table></div>
+      } @else { <p class="state">В этой группе пока нет воспитанников.</p> }
+    } @else {
+      <p class="state">Групп пока нет.</p>
+    }
+  </section>
+}

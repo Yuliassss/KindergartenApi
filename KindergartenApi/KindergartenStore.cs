@@ -1,26 +1,27 @@
 using KindergartenApi.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace KindergartenApi;
 
-public sealed class KindergartenStore
+public sealed class KindergartenStore(DbContextOptions<KindergartenStore> options) : DbContext(options)
 {
-    public static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+    internal static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
-    internal object Gate { get; } = new();
-    internal Dictionary<int, Group> Groups { get; } = new()
+    // Keep compound checks and writes together across requests in this local API.
+    internal static object Gate { get; } = new();
+
+    public DbSet<Group> Groups => Set<Group>();
+    public DbSet<Child> Children => Set<Child>();
+    public DbSet<UserAccount> Users => Set<UserAccount>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        [1] = new(1, "Солнышко", 3, 5, 12),
-        [2] = new(2, "Радуга", 5, 7, 15)
-    };
-    internal Dictionary<int, Child> Children { get; } = new()
-    {
-        [1] = new(1, "Аня", Today.AddYears(-4), 1),
-        [2] = new(2, "Миша", Today.AddYears(-6), 2)
-    };
+        modelBuilder.Entity<Child>().HasOne<Group>().WithMany()
+            .HasForeignKey(child => child.GroupId).OnDelete(DeleteBehavior.Restrict);
 
-    private int _childId = 2;
-    private int _groupId = 2;
-
-    internal int NextChildId() => ++_childId;
-    internal int NextGroupId() => ++_groupId;
+        modelBuilder.Entity<UserAccount>().HasKey(user => user.Username);
+        modelBuilder.Entity<UserAccount>().HasData(
+            new UserAccount("reader", "Reader", "AQAAAAIAAYagAAAAENEQWG70lwiRcLwgbwOIhyZC9reDH6iiEv4exunBJ7B7gGsVQnKsEaSk06DbgKzM3A=="),
+            new UserAccount("admin", "Admin", "AQAAAAIAAYagAAAAEIrCN3rvrgPh9YARox9IKv9YR22cHyrPMjRO55YdfkuGmodBVQd0crZ0772rwQ42Mw=="));
+    }
 }

@@ -1,0 +1,22 @@
+<div class="login-wrap">
+  <section class="panel form-panel">
+    <div class="icon-tile mint"><app-icon name="login"/></div>
+    <h1>Вход</h1>
+    <p class="muted">Войдите, чтобы открыть отчёты или управлять записями.</p>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="username">Логин</label>
+        <input id="username" formControlName="username" autocomplete="username" required [attr.aria-invalid]="form.controls.username.touched && form.controls.username.invalid" aria-describedby="username-error">
+        <span id="username-error" class="field-error">@if (form.controls.username.touched && form.controls.username.invalid) { Введите логин. }</span>
+      </div>
+      <div class="field">
+        <label for="password">Пароль</label>
+        <input id="password" type="password" formControlName="password" autocomplete="current-password" required [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" aria-describedby="password-error">
+        <span id="password-error" class="field-error">@if (form.controls.password.touched && form.controls.password.invalid) { Введите пароль. }</span>
+      </div>
+      @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+      <button class="button primary wide" type="submit" [disabled]="saving()">{{ saving() ? 'Входим…' : 'Войти' }}</button>
+    </form>
+    <a class="back-link" routerLink="/children"><app-icon name="back"/> К списку воспитанников</a>
+  </section>
+</div>

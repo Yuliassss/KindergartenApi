@@ -2,16 +2,17 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using KindergartenApi.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 namespace KindergartenApi;
 
-// Fixed tokens for a local classroom demo.
 public sealed class DemoBearerHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
-    UrlEncoder encoder) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    UrlEncoder encoder,
+    AuthService auth) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -23,18 +24,11 @@ public sealed class DemoBearerHandler(
             !header.Scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase))
             return Task.FromResult(AuthenticateResult.NoResult());
 
-        var role = header.Parameter switch
-        {
-            "kindergarten-reader-demo" => "Reader",
-            "kindergarten-admin-demo" => "Admin",
-            _ => null
-        };
-
-        if (role is null)
-            return Task.FromResult(AuthenticateResult.Fail("Unknown demo token."));
+        if (header.Parameter is null || auth.ValidateToken(header.Parameter) is not { } user)
+            return Task.FromResult(AuthenticateResult.Fail("Invalid or expired token."));
 
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, role), new Claim(ClaimTypes.Role, role)], Scheme.Name);
+            [new Claim(ClaimTypes.Name, user.Username), new Claim(ClaimTypes.Role, user.Role)], Scheme.Name);
         return Task.FromResult(AuthenticateResult.Success(
             new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
     }

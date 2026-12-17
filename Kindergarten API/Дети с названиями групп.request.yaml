@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/reports/children-with-groups"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{readerToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", () => pm.response.to.have.status(200));
+      pm.test("Данные отчёта", () => { const data = pm.response.json(); pm.expect(data.some(row => row.id === Number(pm.collectionVariables.get('childId')) && row.groupName === 'Ласточки 2')).to.be.true; });
+    language: text/javascript
+order: 14000

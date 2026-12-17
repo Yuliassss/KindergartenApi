@@ -1,0 +1,15 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: http://localhost:5117
+  readerToken: ""
+  adminToken: ""
+  groupId: ""
+  childId: ""
+  birthDate: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const year = new Date().getFullYear();
+      pm.collectionVariables.set('birthDate', `${year - 4}-01-01`);
+    language: text/javascript

@@ -1,0 +1,40 @@
+<a class="back-link" [routerLink]="['/', kind]"><app-icon name="back"/> {{ kind === 'children' ? 'К воспитанникам' : 'К группам' }}</a>
+@if (record(); as data) {
+  @let name = data.child?.name ?? data.group.name;
+  <div class="page-heading detail-heading">
+    <div class="identity"><span class="avatar large">{{ initials(name) }}</span><div><h1>{{ name }}</h1><p>{{ data.child ? 'Карточка воспитанника' : 'Карточка группы' }}</p></div></div>
+    @if (auth.session()?.role === 'Admin') {
+      <a class="button primary" [routerLink]="['/', kind, id, 'edit']"><app-icon name="edit"/> Редактировать</a>
+    }
+  </div>
+  <section class="panel detail-panel" aria-label="Сведения">
+    <dl>
+      @if (data.child; as child) {
+        <div><dt>Дата рождения</dt><dd>{{ displayDate(child.birthDate) }}</dd></div>
+        <div><dt>Возраст</dt><dd>{{ ageAt(child.birthDate) }}</dd></div>
+        <div><dt>Группа</dt><dd><a class="text-link" [routerLink]="['/groups', data.group.id]">{{ data.group.name }}</a></dd></div>
+      } @else {
+        <div><dt>Возраст</dt><dd>{{ data.group.minAge }}–{{ data.group.maxAge }} лет</dd></div>
+        <div><dt>Вместимость</dt><dd>{{ data.group.capacity }}</dd></div>
+        <div><dt>Состав</dt><dd><a class="text-link" routerLink="/reports/roster" [queryParams]="{ groupId: id }">Открыть отчёт</a></dd></div>
+      }
+    </dl>
+    @if (auth.session()?.role === 'Admin' && !confirming()) {
+      <button class="button danger" type="button" (click)="confirming.set(true)"><app-icon name="delete"/> Удалить</button>
+    }
+    @if (confirming() && auth.session()?.role === 'Admin') {
+      <div class="notice confirmation">
+        <p>{{ data.child ? 'Удалить запись о воспитаннике?' : 'Удалить эту группу?' }}</p>
+        <div class="actions">
+          <button class="button danger" type="button" (click)="remove()" [disabled]="deleting()">{{ deleting() ? 'Удаляем…' : 'Подтвердить удаление' }}</button>
+          <button class="button" type="button" (click)="confirming.set(false); deleteError.set('')" [disabled]="deleting()">Отмена</button>
+        </div>
+      </div>
+    }
+    @if (deleteError()) { <p class="notice error" role="alert">{{ deleteError() }}</p> }
+  </section>
+} @else if (error()) {
+  <p class="panel state" role="alert">{{ error() }}</p>
+} @else {
+  <p class="panel state" role="status">Загружаем запись…</p>
+}

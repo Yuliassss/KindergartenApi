@@ -1,0 +1,10 @@
+.vs/
+**/bin/
+**/obj/
+*.user
+artifacts/
+kindergarten.db*
+KindergartenClient/node_modules/
+KindergartenClient/.angular/
+KindergartenClient/dist/
+KindergartenApi/wwwroot/
